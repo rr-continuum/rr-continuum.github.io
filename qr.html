@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>QR codes — 12 stands</title>
+<style>
+  @font-face { font-family: "Riviera Nights"; src: url("assets/RivieraNights-Light.woff2") format("woff2"); font-weight: 300; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Riviera Nights", Arial, sans-serif; font-weight: 300; background: #f4efe9; color: #281432; }
+  header { padding: 28px 32px; background: #281432; color: #e7d2c3; }
+  header h1 { margin: 0 0 6px; font-weight: 300; letter-spacing: .04em; font-size: 22px; text-transform: uppercase; }
+  header p { margin: 0; opacity: .8; font-size: 14px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .bar input { flex: 1 1 380px; padding: 10px 12px; border: 1px solid #e7d2c3; background: transparent; color: #e7d2c3; font: inherit; border-radius: 4px; }
+  button { font: inherit; padding: 10px 16px; border-radius: 4px; border: 0; background: #e7d2c3; color: #140a18; cursor: pointer; text-transform: uppercase; letter-spacing: .03em; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; padding: 28px 32px; }
+  .card { background: #fff; border-radius: 6px; padding: 18px; text-align: center; break-inside: avoid; }
+  .card .qr svg { width: 100%; height: auto; display: block; }
+  .card .stand { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-top: 10px; }
+  .card .name { font-size: 17px; margin: 2px 0 8px; }
+  .card .url { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; word-break: break-all; opacity: .65; margin-bottom: 10px; }
+  .card button { background: #281432; color: #e7d2c3; padding: 7px 12px; font-size: 11px; }
+  @media print {
+    header, .card button { display: none; }
+    body { background: #fff; }
+    .grid { grid-template-columns: repeat(3, 1fr); padding: 0; gap: 10mm; }
+    .card { padding: 4mm; border: .2mm solid #ddd; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>QR codes · 12 stands</h1>
+  <p>Each code opens the form for that stand. The car shown, and its PDF, come from the Google Sheet, so you can change either without reprinting.</p>
+  <div class="bar">
+    <input id="base" spellcheck="false" aria-label="Form page address">
+    <button id="apply">Update codes</button>
+    <button id="all">Download all (SVG)</button>
+    <button onclick="print()">Print</button>
+  </div>
+</header>
+<div class="grid" id="grid"></div>
+
+<script src="assets/qrcode.js"></script>
+<script>
+const CARS = ["Phantom Coupé","Wraith","Black Badge Cullinan","Black Badge Ghost","Phantom","Black Badge Spectre",
+              "Black Badge Cullinan","Black Badge Dawn","Black Badge Spectre Series II","Dawn","Ghost Extended","Black Badge Wraith"];
+const baseInput = document.getElementById("base");
+baseInput.value = new URL("./", location.href).href.replace(/\/$/, "/");
+
+function urlFor(i) { return baseInput.value.trim().replace(/\/?$/, "/") + "?car=" + i; }
+
+function svgFor(text) {
+  const qr = qrcode(0, "H");             // high error-correction: survives scuffs and glare
+  qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), q = 4, s = n + q * 2;
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + q} ${r + q}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#281432"/></svg>`;
+}
+
+function download(name, svg) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function render() {
+  const grid = document.getElementById("grid"); grid.innerHTML = "";
+  CARS.forEach((name, idx) => {
+    const i = idx + 1, url = urlFor(i), svg = svgFor(url);
+    const card = document.createElement("div"); card.className = "card";
+    card.innerHTML = `<div class="qr">${svg}</div><div class="stand">Stand ${i}</div><div class="name"></div><div class="url"></div><button>Download SVG</button>`;
+    card.querySelector(".name").textContent = name;
+    card.querySelector(".url").textContent = url;
+    card.querySelector("button").onclick = () => download(`QR-stand-${String(i).padStart(2, "0")}.svg`, svg);
+    grid.append(card);
+  });
+}
+document.getElementById("apply").onclick = render;
+document.getElementById("all").onclick = () => CARS.forEach((_, idx) =>
+  setTimeout(() => download(`QR-stand-${String(idx + 1).padStart(2, "0")}.svg`, svgFor(urlFor(idx + 1))), idx * 250));
+render();
+</script>
+</body>
+</html>
