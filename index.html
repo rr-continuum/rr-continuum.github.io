@@ -185,8 +185,8 @@
 
     <section class="done" id="doneView" aria-live="polite">
       <p class="lede" id="doneText">Thank you. Your specification is downloading.</p>
-      <a class="btn" id="downloadBtn" href="#" target="_blank" rel="noopener">Download specification</a>
-      <p class="small" id="doneSmall">If the download doesn't start, tap the button above.</p>
+      <a class="btn" id="downloadBtn" href="#" target="_blank" rel="noopener">Open specification</a>
+      <p class="small" id="doneSmall">If it didn't open, tap the button above.</p>
       <p class="small" id="retryWrap"><a href="#" id="retryBtn" hidden style="color:inherit">We couldn't confirm your details. Tap here to try again.</a></p>
     </section>
   </div>
@@ -321,14 +321,12 @@ $("leadForm").addEventListener("submit", (e) => {
 
 function pdfName() { return `Rolls-Royce ${car.name || "Vehicle"} – Specification.pdf`; }
 
+/* Opens the PDF in a new tab, straight from the tap. iPhone shows it in the
+   PDF viewer (save / share from there); Android downloads it. If the browser
+   blocks new tabs (some QR-scanner apps do), open it in this tab instead. */
 function startDownload(url) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = pdfName();
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const w = window.open(url, "_blank");
+  if (!w) setTimeout(() => { window.location.href = url; }, 300);
 }
 
 /* Save with automatic retries. Each submission carries an id, so a retry
@@ -358,13 +356,10 @@ function showDone(url, name) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   const a = $("downloadBtn");
   if (url) {
-    $("doneText").textContent = `Thank you, ${first}. Your ${car.name || "vehicle"} specification is downloading, and a copy is on its way to your inbox.`;
+    $("doneText").textContent = `Thank you, ${first}. Your ${car.name || "vehicle"} specification has opened, and a copy is on its way to your inbox.`;
     a.hidden = false; $("doneSmall").hidden = false;
     a.href = url;
-    if (new URL(url, location.href).origin === location.origin) {
-      a.setAttribute("download", pdfName());
-      a.removeAttribute("target");
-    }
+    a.setAttribute("target", "_blank");
   } else {
     $("doneText").textContent = `Thank you, ${first}. Your ${car.name || "vehicle"} specification will be sent to you by email shortly.`;
     a.hidden = true; $("doneSmall").hidden = true;
