@@ -361,7 +361,7 @@ function showDone(url, name) {
     a.href = url;
     a.setAttribute("target", "_blank");
   } else {
-    $("doneText").textContent = `Thank you, ${first}. Your ${car.name || "vehicle"} specification will be sent to you by email shortly.`;
+    $("doneText").textContent = `Thank you, ${first}. Your ${car.name || "vehicle"} specification is being prepared. Our team will be in touch with you shortly.`;
     a.hidden = true; $("doneSmall").hidden = true;
   }
 }
